@@ -30,4 +30,16 @@ const logger = createAuditLogger({
   mode: "async",
 });
 
-export = { record: logger.record, LOG_PATH: logger.LOG_PATH };
+// Proxy-override resolution (v2.1.0) is part of the audit trail: `route`
+// ("direct" | "proxy" | "none") and `lane` (gateway lane) are written on
+// EVERY entry, defaulting to null when the call denied before routing was
+// resolved. Additive — existing fields and readers are untouched.
+async function record(rec: Record<string, unknown>): Promise<void> {
+  const withRoute =
+    rec && typeof rec === "object"
+      ? { ...rec, route: (rec as any).route !== undefined ? (rec as any).route : null, lane: (rec as any).lane !== undefined ? (rec as any).lane : null }
+      : rec;
+  return logger.record(withRoute as Record<string, unknown>);
+}
+
+export = { record, LOG_PATH: logger.LOG_PATH };

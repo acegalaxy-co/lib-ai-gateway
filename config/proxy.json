@@ -1,9 +1,11 @@
 {
   "proxy": { "baseUrlEnv": "AI_9ROUTER_BASE_URL", "tokenEnv": "AI_9ROUTER_TOKEN", "hostPattern": "9router" },
   "families": {
-    "anthropic": { "prefix": "cc/", "originalHosts": ["api.anthropic.com"], "match": { "providerPrefix": "anthropic", "modelPrefix": "claude" }, "baseUrlEnv": ["ANTHROPIC_BASE_URL_NEXUS", "ANTHROPIC_BASE_URL"], "proxyEnableEnv": null, "switchTokenOnProxyHost": false },
-    "deepseek": { "prefix": "ds/", "originalHosts": ["api.deepseek.com"], "match": { "provider": "deepseek-api", "modelPrefix": "deepseek" }, "baseUrlEnv": ["DEEPSEEK_BASE_URL_NEXUS"], "proxyEnableEnv": "AI_9ROUTER_RUNTIME_DEEPSEEK_API_ENABLE", "switchTokenOnProxyHost": true },
-    "codex": { "prefix": "cx/", "originalHosts": ["api.openai.com"], "match": { "provider": "codex-cli" }, "baseUrlEnv": ["OPENAI_CODEX_BASE_URL"], "proxyEnableEnv": "AI_9ROUTER_RUNTIME_OPENAI_CLI_ENABLE", "switchTokenOnProxyHost": false }
+    "anthropic": { "originalHosts": ["api.anthropic.com"], "match": { "providerPrefix": "anthropic", "modelPrefix": "claude" }, "baseUrlEnv": ["ANTHROPIC_BASE_URL_NEXUS", "ANTHROPIC_BASE_URL"], "proxyEnableEnv": null, "switchTokenOnProxyHost": false, "lanes": { "api": { "prefix": "anthropic/" }, "subscription": { "prefix": "cc/" } }, "laneByProvider": { "anthropic-api": "api", "anthropic-cli": "subscription" }, "defaultLane": "subscription" },
+    "deepseek": { "originalHosts": ["api.deepseek.com"], "match": { "provider": "deepseek-api", "modelPrefix": "deepseek" }, "baseUrlEnv": ["DEEPSEEK_BASE_URL_NEXUS"], "proxyEnableEnv": "AI_9ROUTER_RUNTIME_DEEPSEEK_API_ENABLE", "switchTokenOnProxyHost": true, "lanes": { "api": { "prefix": "ds/" } } },
+    "codex": { "originalHosts": ["api.openai.com"], "match": { "provider": "codex-cli" }, "baseUrlEnv": ["OPENAI_CODEX_BASE_URL"], "proxyEnableEnv": "AI_9ROUTER_RUNTIME_OPENAI_CLI_ENABLE", "switchTokenOnProxyHost": false, "lanes": { "subscription": { "prefix": "cx/" } } },
+    "openai": { "originalHosts": ["api.openai.com"], "match": { "modelPrefix": "gpt-", "providers": ["openai-compat"] }, "baseUrlEnv": ["OPENAI_BASE_URL_NEXUS"], "proxyEnableEnv": "AI_9ROUTER_RUNTIME_OPENAI_API_ENABLE", "switchTokenOnProxyHost": true, "lanes": { "api": { "prefix": "openai/" }, "subscription": { "prefix": "cx/" } }, "defaultLane": "api", "requireProxyEnable": true },
+    "gemini": { "originalHosts": ["generativelanguage.googleapis.com"], "match": { "modelPrefix": "gemini-", "providers": ["openai-compat"] }, "baseUrlEnv": ["GEMINI_BASE_URL_NEXUS"], "proxyEnableEnv": "AI_9ROUTER_RUNTIME_GEMINI_API_ENABLE", "switchTokenOnProxyHost": true, "lanes": { "api": { "prefix": "gemini/" }, "subscription": { "prefix": "ag/" } }, "defaultLane": "api", "requireProxyEnable": true }
   },
   "localDetect": { "baseUrlEnv": "ANTHROPIC_BASE_URL", "forceLocalEnv": "LOCAL_SERVICE_MODE" }
 }

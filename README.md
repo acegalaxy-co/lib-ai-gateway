@@ -176,15 +176,58 @@ config/
   proxy.json                # per-family proxy/env wiring (internal)
 ```
 
-## Proxy config
+## Route &amp; lane (proxy config)
 
-`lib/proxy-override/` resolves original-API-vs-9router-proxy endpoint + model-id
-prefix (`cc/`, `ds/`, `cx/`) per family (anthropic, deepseek, codex). Family
-knobs (prefix, original hosts, match rule, `baseUrlEnv` list, proxy-enable flag
-env, token-switch behavior) live in `config/proxy.json`. `.env` controls behavior
-at runtime (`ANTHROPIC_BASE_URL_NEXUS`, `AI_9ROUTER_RUNTIME_DEEPSEEK_API_ENABLE`,
-etc.) — `config/proxy.json` only declares which env vars matter per family and how
-they combine.
+`lib/proxy-override/` is the single layer that decides, for every `dispatchCall`
+path (tier binding, `modelOverride`, env-override), **where** a model call goes
+and **which model-id prefix** it carries. Two routes per family:
+
+- **`direct`** — the vendor's own endpoint, bare model id.
+- **`proxy`** — our gateway (9router). On the proxy a family exposes one or more
+  named **lanes**, each with its own prefix: `api` = pay-per-token API key on the
+  gateway, `subscription` = OAuth/subscription account on the gateway.
+
+| Family | Match | `api` lane | `subscription` lane | Default lane | Enable |
+|---|---|---|---|---|---|
+| `anthropic` | provider `anthropic*`, model `claude*` | `anthropic/` | `cc/` | `subscription` (per provider: `anthropic-api`→`api`, `anthropic-cli`→`subscription`) | `ANTHROPIC_BASE_URL_NEXUS` / `ANTHROPIC_BASE_URL` |
+| `deepseek` | provider `deepseek-api`, model `deepseek*` | `ds/` | — | `api` | `AI_9ROUTER_RUNTIME_DEEPSEEK_API_ENABLE`, `DEEPSEEK_BASE_URL_NEXUS` |
+| `codex` | provider `codex-cli` | — | `cx/` | `subscription` | `AI_9ROUTER_RUNTIME_OPENAI_CLI_ENABLE`, `OPENAI_CODEX_BASE_URL` |
+| `openai` | model `gpt-` + provider `openai-compat` | `openai/` | `cx/` | `api` | `AI_9ROUTER_RUNTIME_OPENAI_API_ENABLE`, `OPENAI_BASE_URL_NEXUS` (**off until set**) |
+| `gemini` | model `gemini-` + provider `openai-compat` | `gemini/` | `ag/` | `api` | `AI_9ROUTER_RUNTIME_GEMINI_API_ENABLE`, `GEMINI_BASE_URL_NEXUS` (**off until set**) |
+
+`openai` + `gemini` carry `requireProxyEnable: true`: they take part in matching
+only once their enable flag, `AI_GATEWAY_ROUTE_<FAMILY>` or one of their
+`baseUrlEnv` vars is set — so an `openai-compat` registry row with its own
+vendor baseUrl stays untouched by default.
+
+**Route precedence:** `AI_GATEWAY_ROUTE_<FAMILY>` (`direct` | `proxy`) wins;
+otherwise the proxy-enable flag, then the first non-empty `baseUrlEnv` value,
+with "base URL empty or an `originalHosts` host" meaning `direct`. Forcing
+`proxy` with no proxy URL available anywhere falls back to that normal logic
+(never throws).
+
+**Lane precedence** (first valid wins; an unknown lane name is ignored):
+
+1. `AI_GATEWAY_LANE_<SKILL>` env
+2. `lane` on the tier binding / `req.modelOverride`
+3. an explicit lane prefix already on the incoming model id (same family only)
+4. `AI_GATEWAY_LANE_<FAMILY>` env
+5. `laneByProvider[provider]`
+6. `defaultLane`
+7. the family's first lane
+
+`<FAMILY>` = family key upper-cased, non-alphanumerics → `_`. `<SKILL>` uses the
+same normalization as `AI_GATEWAY_MODEL_<SKILL>` (uppercase, `.`/`-` → `_`).
+Prefixing is idempotent and lane-switching never nests (`cc/x` on lane `api`
+becomes `anthropic/x`).
+
+Family knobs (lanes + per-lane `tokenEnv`, original hosts, match rule incl. the
+optional `match.providers` allowlist, `baseUrlEnv` list, proxy-enable flag env,
+token-switch behavior, optional `cliAlias`) live in `config/proxy.json`. A v1
+file carrying a single `prefix` instead of `lanes` is read as one lane named
+`default` — old config files behave exactly as before. `.env` controls behavior
+at runtime; `config/proxy.json` only declares which env vars matter per family
+and how they combine.
 
 Load priority: `AI_GATEWAY_PROXY_CONFIG` > `AI_GATEWAY_CONFIG_ROOT/config/proxy.json`
 > co-located `config/proxy.json` (dist tree after `copy-assets`, or source tree).
@@ -204,7 +247,7 @@ block for LOCAL vs PROD detection.
 ```bash
 npm install
 npm run build      # tsc + copy authz/config assets into dist/
-npm test           # node --test, 139 tests
+npm test           # node --test, 192 tests
 ```
 
 `dist/` is committed so consumers pull a ready-to-run tree. Rebuild + recommit

@@ -244,6 +244,7 @@ async function check(skill, tier) {
         apiKeyEnv: resolvedApiKeyEnv,
         timeoutMs: binding.timeoutMs,
         allowedTools: binding.allowedTools,
+        lane: binding.lane,
         maxOutputTokens: skillPolicy.maxOutputTokens || 4096,
         dailyTokenQuota: skillPolicy.dailyTokenQuota || 200000,
     };

@@ -7,6 +7,7 @@ interface CheckResult {
     apiKeyEnv?: string;
     timeoutMs?: number;
     allowedTools?: string;
+    lane?: string;
     maxOutputTokens?: number;
     dailyTokenQuota?: number;
 }

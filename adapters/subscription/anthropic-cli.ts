@@ -43,6 +43,10 @@ interface AdapterCompleteRequest {
   // Endpoint override (resolved by authz/engine.ts from ANTHROPIC_BASE_URL_NEXUS,
   // 2026-07-10). Empty/unset → CLI falls back to its own default (direct API).
   baseUrl?: string;
+  // Lane-pinned model env for the child CLI (lib/proxy-override `childEnv`,
+  // only set for `cliAlias` families on the proxy route). Merged into the
+  // child env for names the parent process does not already set.
+  childEnv?: Record<string, string>;
 }
 
 interface AdapterCompleteResponse {
@@ -75,6 +79,27 @@ function _toCliModel(model: string): string {
   if (m.includes("sonnet")) return "sonnet";
   if (m.includes("haiku")) return "haiku";
   return String(model).trim();            // non-anthropic / already-alias → passthrough
+}
+
+// Merge lane-pinned model env (`childEnv` from lib/proxy-override) for the
+// CLI child WITHOUT overriding anything the operator already set on the
+// parent process: an explicit env var on the host always wins, so this can
+// never silently retarget a CLI that was configured by hand. Returns only
+// the keys that should be ADDED.
+function _mergeChildEnv(
+  parentEnv: Record<string, string | undefined>,
+  childEnv: Record<string, string> | undefined | null,
+): Record<string, string> {
+  const add: Record<string, string> = {};
+  if (!childEnv) return add;
+  for (const name of Object.keys(childEnv)) {
+    const existing = parentEnv ? parentEnv[name] : undefined;
+    if (existing !== undefined && String(existing).trim() !== "") continue;
+    const value = childEnv[name];
+    if (value === undefined || value === null) continue;
+    add[name] = String(value);
+  }
+  return add;
 }
 
 const DEFAULT_PROVIDER = "anthropic-cli";
@@ -182,7 +207,11 @@ class AnthropicCLIAdapter extends IAIAdapter {
         detached: true,
         ...(slim ? { cwd: _slimCwd() } : {}),
         stdio: ["ignore", "pipe", "pipe"],
-        env: { ...process.env, ANTHROPIC_BASE_URL: String(req.baseUrl || "").trim() },
+        env: {
+          ...process.env,
+          ..._mergeChildEnv(process.env as Record<string, string | undefined>, req.childEnv),
+          ANTHROPIC_BASE_URL: String(req.baseUrl || "").trim(),
+        },
       });
       const timer = setTimeout(() => {
         try {
@@ -242,4 +271,4 @@ class AnthropicCLIAdapter extends IAIAdapter {
   }
 }
 
-export = { AnthropicCLIAdapter, _toCliModel };
+export = { AnthropicCLIAdapter, _toCliModel, _mergeChildEnv };

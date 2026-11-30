@@ -45,6 +45,26 @@ function _toCliModel(model) {
         return "haiku";
     return String(model).trim(); // non-anthropic / already-alias → passthrough
 }
+// Merge lane-pinned model env (`childEnv` from lib/proxy-override) for the
+// CLI child WITHOUT overriding anything the operator already set on the
+// parent process: an explicit env var on the host always wins, so this can
+// never silently retarget a CLI that was configured by hand. Returns only
+// the keys that should be ADDED.
+function _mergeChildEnv(parentEnv, childEnv) {
+    const add = {};
+    if (!childEnv)
+        return add;
+    for (const name of Object.keys(childEnv)) {
+        const existing = parentEnv ? parentEnv[name] : undefined;
+        if (existing !== undefined && String(existing).trim() !== "")
+            continue;
+        const value = childEnv[name];
+        if (value === undefined || value === null)
+            continue;
+        add[name] = String(value);
+    }
+    return add;
+}
 const DEFAULT_PROVIDER = "anthropic-cli";
 // Slim mode (crawler.extract / crawler.join): drop Claude Code's default system prompt,
 // built-in tool defs, skills and the caller repo's CLAUDE.md/project settings.
@@ -138,7 +158,11 @@ class AnthropicCLIAdapter extends IAIAdapter {
                 detached: true,
                 ...(slim ? { cwd: _slimCwd() } : {}),
                 stdio: ["ignore", "pipe", "pipe"],
-                env: { ...process.env, ANTHROPIC_BASE_URL: String(req.baseUrl || "").trim() },
+                env: {
+                    ...process.env,
+                    ..._mergeChildEnv(process.env, req.childEnv),
+                    ANTHROPIC_BASE_URL: String(req.baseUrl || "").trim(),
+                },
             });
             const timer = setTimeout(() => {
                 try {
@@ -204,5 +228,5 @@ class AnthropicCLIAdapter extends IAIAdapter {
         return Math.ceil((prompt || "").length / 3);
     }
 }
-module.exports = { AnthropicCLIAdapter, _toCliModel };
+module.exports = { AnthropicCLIAdapter, _toCliModel, _mergeChildEnv };
 //# sourceMappingURL=anthropic-cli.js.map

@@ -4,6 +4,62 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.1.0]
+
+Generalized **route + lane** resolution in `lib/proxy-override/`. Every vendor
+family now has two routes — `direct` (vendor endpoint, bare model id) and
+`proxy` (our gateway) — and on the proxy a family can expose several named
+**lanes**, each with its own model-id prefix (`api` = pay-per-token key on the
+gateway, `subscription` = OAuth/subscription account on the gateway).
+
+### Behaviour change
+
+- **Provider `anthropic-api` routed through the proxy now gets
+  `anthropic/<model>` instead of `cc/<model>`** (lane `api`). `anthropic-cli`
+  still resolves to `cc/` (lane `subscription`). Restore the old behaviour with
+  `AI_GATEWAY_LANE_ANTHROPIC=subscription`. Nothing else changes by default:
+  `ds/`, `cx/` and every direct-route result are identical to 2.0.0.
+
+### Added
+
+- Config schema v2 for `config/proxy.json`: `lanes` (prefix + optional
+  per-lane `tokenEnv`), `laneByProvider`, `defaultLane`, `match.providers`
+  (constrains `modelPrefix` to a provider allowlist), optional `cliAlias`
+  (alias → env var NAME + bare model id) and `requireProxyEnable`. A v1 file
+  carrying only `prefix` is read as a single lane named `default`, so old
+  config files behave exactly as before.
+- `applyProxyOverride()` accepts `skill` + `lane` and returns `route`
+  (`direct | proxy | none`), `family`, `lane` and optional `childEnv`.
+  Existing fields (`model`, `baseUrl`, `apiKeyEnv`) keep their meaning.
+- Family matching now runs in PASSES across all families (exact `provider` →
+  `providerPrefix` → `modelPrefix`) instead of "first family where any
+  condition matches", so the result no longer depends on config key order
+  (e.g. `codex-cli` + `gpt-5.5` always resolves to family `codex`).
+- New env vars:
+  - `AI_GATEWAY_ROUTE_<FAMILY>` = `direct` | `proxy` — force the route for one
+    family (family key upper-cased, non-alphanumerics → `_`). Forced `proxy`
+    with no proxy URL available anywhere falls back to the normal logic
+    instead of throwing.
+  - `AI_GATEWAY_LANE_<FAMILY>` — pin the proxy lane for one family.
+  - `AI_GATEWAY_LANE_<SKILL>` — pin the proxy lane for one skill (same name
+    normalization as `AI_GATEWAY_MODEL_<SKILL>`: uppercase, `.`/`-` → `_`).
+  - `AI_9ROUTER_RUNTIME_OPENAI_API_ENABLE`, `AI_9ROUTER_RUNTIME_GEMINI_API_ENABLE`
+    — enable the two new families (see below).
+- Two new families, both OFF until explicitly configured
+  (`requireProxyEnable`): `openai` (`openai/` api, `cx/` subscription, enable
+  flag `AI_9ROUTER_RUNTIME_OPENAI_API_ENABLE`, `OPENAI_BASE_URL_NEXUS`) and
+  `gemini` (`gemini/` api, `ag/` subscription, enable flag
+  `AI_9ROUTER_RUNTIME_GEMINI_API_ENABLE`, `GEMINI_BASE_URL_NEXUS`). With no
+  new env set, GPT/Gemini rows resolve byte-identically to 2.0.0 (untouched).
+- A tier binding in `authz/policies.json` and `req.modelOverride` may carry
+  `lane`.
+- `adapters/subscription/anthropic-cli.ts` merges `childEnv` into the spawned
+  CLI's environment, but ONLY for names the parent process does not already
+  set (non-empty) — an operator-set env var always wins. `cliAlias` is not in
+  the shipped default config, so CLI behaviour is unchanged by default.
+- Audit entries carry `route` + `lane` (additive; `null` when the call denied
+  before routing was resolved).
+
 ## [2.0.0]
 
 ### BREAKING

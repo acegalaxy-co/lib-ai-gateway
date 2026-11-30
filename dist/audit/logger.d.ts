@@ -1,5 +1,6 @@
+declare function record(rec: Record<string, unknown>): Promise<void>;
 declare const _default: {
-    record: any;
+    record: typeof record;
     LOG_PATH: any;
 };
 export = _default;

@@ -31,6 +31,10 @@ interface TierBinding {
   apiKeyEnv?: string;
   timeoutMs?: number;
   allowedTools?: string;
+  // Proxy lane for this binding when the call routes through the gateway
+  // ("api" | "subscription" | any lane declared in config/proxy.json).
+  // Resolved by lib/proxy-override; ignored on the direct route.
+  lane?: string;
 }
 
 interface SkillPolicy {
@@ -65,6 +69,7 @@ interface CheckResult {
   apiKeyEnv?: string;
   timeoutMs?: number;
   allowedTools?: string;
+  lane?: string;
   maxOutputTokens?: number;
   dailyTokenQuota?: number;
 }
@@ -301,6 +306,7 @@ async function check(skill: string, tier: string): Promise<CheckResult> {
     apiKeyEnv: resolvedApiKeyEnv,
     timeoutMs: binding.timeoutMs,
     allowedTools: binding.allowedTools,
+    lane: binding.lane,
     maxOutputTokens: skillPolicy.maxOutputTokens || 4096,
     dailyTokenQuota: skillPolicy.dailyTokenQuota || 200000,
   };

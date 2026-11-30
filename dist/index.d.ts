@@ -14,6 +14,7 @@ interface ModelOverride {
     model: string;
     baseUrl?: string;
     apiKeyEnv?: string;
+    lane?: string;
 }
 interface AICallRequest {
     skill: string;

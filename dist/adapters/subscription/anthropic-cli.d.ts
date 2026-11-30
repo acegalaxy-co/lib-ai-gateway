@@ -11,6 +11,7 @@ interface AdapterCompleteRequest {
     allowedTools?: string;
     mcpConfigPath?: string;
     baseUrl?: string;
+    childEnv?: Record<string, string>;
 }
 interface AdapterCompleteResponse {
     text: string | null;
@@ -19,6 +20,7 @@ interface AdapterCompleteResponse {
     tokensOut: number;
 }
 declare function _toCliModel(model: string): string;
+declare function _mergeChildEnv(parentEnv: Record<string, string | undefined>, childEnv: Record<string, string> | undefined | null): Record<string, string>;
 declare class AnthropicCLIAdapter extends IAIAdapter {
     private readonly _provider;
     constructor(opts?: {
@@ -31,6 +33,7 @@ declare class AnthropicCLIAdapter extends IAIAdapter {
 declare const _default: {
     AnthropicCLIAdapter: typeof AnthropicCLIAdapter;
     _toCliModel: typeof _toCliModel;
+    _mergeChildEnv: typeof _mergeChildEnv;
 };
 export = _default;
 //# sourceMappingURL=anthropic-cli.d.ts.map

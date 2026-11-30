@@ -31,6 +31,8 @@ export interface OutcomeRecord {
     outcome: "allow" | "deny";
     denyReason: DenyReason | null;
     latencyMs: number;
+    route?: "direct" | "proxy" | "none" | null;
+    lane?: string | null;
 }
 export interface ProviderPickResult {
     provider: string;

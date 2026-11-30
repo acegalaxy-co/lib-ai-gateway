@@ -16,7 +16,7 @@ const breaker = require("./rate-limit/circuit-breaker");
 const audit = require("./audit/logger");
 const { ClaudeCliLimitError } = require("./lib/claude-limit/error");
 const { isLocalEndpoint, resolveEnv } = require("./lib/env");
-const { applyProxyOverride } = require("./lib/proxy-override");
+const { applyProxyOverride, _envNameSuffix } = require("./lib/proxy-override");
 const _adapters = new Map();
 function _getAdapter(provider) {
     if (_adapters.has(provider))
@@ -100,7 +100,9 @@ function _resolveRemapEnv(provider) {
 function _resolveEnvModelOverride(skill, provider) {
     if (provider !== "anthropic-api" && provider !== "anthropic-cli")
         return null;
-    const skillEnvKey = "AI_GATEWAY_MODEL_" + String(skill).toUpperCase().replace(/[.\-]/g, "_");
+    // Skill → env suffix normalization shared with AI_GATEWAY_LANE_<SKILL>
+    // (lib/proxy-override) so the two env families can never drift.
+    const skillEnvKey = "AI_GATEWAY_MODEL_" + _envNameSuffix(skill);
     const skillModel = (process.env[skillEnvKey] || "").trim();
     if (skillModel)
         return skillModel;
@@ -159,6 +161,8 @@ async function dispatchCall(req) {
                 authzResult.baseUrl = req.modelOverride.baseUrl;
             if (req.modelOverride.apiKeyEnv)
                 authzResult.apiKeyEnv = req.modelOverride.apiKeyEnv;
+            if (req.modelOverride.lane)
+                authzResult.lane = req.modelOverride.lane;
         }
         else {
             // Env-based model override (Anthropic providers only — swapping across
@@ -197,15 +201,24 @@ async function dispatchCall(req) {
         // Single proxy-override layer — resolve original-vs-proxy endpoint + model
         // prefix for ALL paths (tier-binding, modelOverride, env-override) uniformly.
         // Replaces the per-vendor endpoint/prefix logic previously in authz/engine.ts.
+        // `skill` + `lane` feed the lane resolution (AI_GATEWAY_LANE_<SKILL>,
+        // tier-binding / modelOverride `lane`).
         const _po = applyProxyOverride({
             provider: authzResult.provider,
             model: authzResult.model,
             baseUrl: authzResult.baseUrl,
             apiKeyEnv: authzResult.apiKeyEnv,
+            skill: req.skill,
+            lane: authzResult.lane,
         });
         authzResult.model = _po.model;
         authzResult.baseUrl = _po.baseUrl;
         authzResult.apiKeyEnv = _po.apiKeyEnv;
+        authzResult.route = _po.route;
+        authzResult.lane = _po.lane;
+        authzResult.childEnv = _po.childEnv;
+        outcome.route = _po.route;
+        outcome.lane = _po.lane;
         provider = authzResult.provider;
         outcome.provider = provider;
         outcome.model = authzResult.model;
@@ -271,6 +284,11 @@ async function dispatchCall(req) {
                 schema: req.schema || null,
                 baseUrl: authzResult.baseUrl,
                 apiKeyEnv: authzResult.apiKeyEnv,
+                // Proxy-override resolution (v2.1.0) — CLI adapters use `childEnv`
+                // to pin their own model aliases to the resolved lane.
+                route: authzResult.route,
+                lane: authzResult.lane,
+                childEnv: authzResult.childEnv,
                 timeoutMs: Number.isFinite(req.timeoutMs) && req.timeoutMs > 0 ? req.timeoutMs : authzResult.timeoutMs,
                 allowedTools: authzResult.allowedTools,
                 // MCP config — prefer per-call override, else fall back to policy binding

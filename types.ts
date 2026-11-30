@@ -42,6 +42,10 @@ export interface OutcomeRecord {
   outcome: "allow" | "deny";
   denyReason: DenyReason | null;
   latencyMs: number;
+  // Proxy-override resolution (v2.1.0) — null when the call denied before
+  // routing was resolved.
+  route?: "direct" | "proxy" | "none" | null;
+  lane?: string | null;
 }
 
 export interface ProviderPickResult {
