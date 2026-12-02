@@ -184,10 +184,10 @@ function _nowIso(): string {
  * Returns null if no override or provider not Anthropic.
  *
  * Example — bind Haiku to crawler.extract for one run:
- *   AI_GATEWAY_MODEL_CRAWLER_EXTRACT=claude-haiku-4-5 npm run start
+ *   AI_GATEWAY_MODEL_CRAWLER_EXTRACT=claude-haiku-5-5 npm run start
  *
  * Bind Haiku to all Anthropic skills:
- *   AI_GATEWAY_MODEL_DEFAULT=claude-haiku-4-5
+ *   AI_GATEWAY_MODEL_DEFAULT=claude-haiku-5-5
  */
 /**
  * Resolve a provider-wide remap target from env.

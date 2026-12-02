@@ -5,7 +5,7 @@
       "tiers": {
         "fast":     { "modelKey": "gemini_api" },
         "balanced": { "modelKey": "deepseek_api" },
-        "deep":     { "provider": "anthropic-api", "model": "claude-opus-4-7" }
+        "deep":     { "provider": "anthropic-api", "model": "claude-opus-5-5" }
       },
       "maxOutputTokens": 393216,
       "dailyTokenQuota": 2000000
@@ -23,7 +23,7 @@
     "invoice-enrich.extract-parties": {
       "tiers": {
         "balanced": { "provider": "anthropic-cli", "modelKey": "sonnet_api", "timeoutMs": 120000 },
-        "deep":     { "provider": "anthropic-api", "model": "claude-opus-4-7" }
+        "deep":     { "provider": "anthropic-api", "model": "claude-opus-5-5" }
       },
       "maxOutputTokens": 2048,
       "dailyTokenQuota": 500000
@@ -101,7 +101,7 @@
       "dailyTokenQuota": 500000
     },
     "crawler.join": {
-      "_doc": "Crawler Facebook/Telegram group-join check via CloakBrowser MCP. Cheap: 5-30s + few browser tool calls per channel. Runs ~10-30 channels/day per feature (artist/dev/qaqc/gd) → conservative daily quota. Default Haiku 4.5 primary + Sonnet 4.6 fallback (2026-07-07): gateway-runner auto-retry deep tier khi Haiku fail JSON parse. Force pure Haiku via caller fallbackTier=null; force Sonnet always via AI_GATEWAY_MODEL_CRAWLER_JOIN=claude-sonnet-4-6. 2026-10-11: allowedTools extended with cloak_evaluate/cloak_wait/cloak_scroll/cloak_press_key/cloak_screenshot (measured in production as what join checks actually use); cloak_type deliberately excluded so a join task cannot answer join questions.",
+      "_doc": "Crawler Facebook/Telegram group-join check via CloakBrowser MCP. Cheap: 5-30s + few browser tool calls per channel. Runs ~10-30 channels/day per feature (artist/dev/qaqc/gd) → conservative daily quota. Default Haiku 5.5 primary + Sonnet 5.5 fallback (2026-07-07, bumped to 5.5 generation): gateway-runner auto-retry deep tier khi Haiku fail JSON parse. Force pure Haiku via caller fallbackTier=null; force Sonnet always via AI_GATEWAY_MODEL_CRAWLER_JOIN=claude-sonnet-5-5. 2026-10-11: allowedTools extended with cloak_evaluate/cloak_wait/cloak_scroll/cloak_press_key/cloak_screenshot (measured in production as what join checks actually use); cloak_type deliberately excluded so a join task cannot answer join questions.",
       "tiers": {
         "fast":     { "provider": "anthropic-cli", "modelKey": "haiku_api",  "timeoutMs": 180000, "allowedTools": "mcp__CloakBrowser__cloak_launch,mcp__CloakBrowser__cloak_new_page,mcp__CloakBrowser__cloak_navigate,mcp__CloakBrowser__cloak_snapshot,mcp__CloakBrowser__cloak_click,mcp__CloakBrowser__cloak_read_page,mcp__CloakBrowser__cloak_close,mcp__CloakBrowser__cloak_evaluate,mcp__CloakBrowser__cloak_wait,mcp__CloakBrowser__cloak_scroll,mcp__CloakBrowser__cloak_press_key,mcp__CloakBrowser__cloak_screenshot" },
         "balanced": { "provider": "anthropic-cli", "modelKey": "haiku_api",  "timeoutMs": 180000, "allowedTools": "mcp__CloakBrowser__cloak_launch,mcp__CloakBrowser__cloak_new_page,mcp__CloakBrowser__cloak_navigate,mcp__CloakBrowser__cloak_snapshot,mcp__CloakBrowser__cloak_click,mcp__CloakBrowser__cloak_read_page,mcp__CloakBrowser__cloak_close,mcp__CloakBrowser__cloak_evaluate,mcp__CloakBrowser__cloak_wait,mcp__CloakBrowser__cloak_scroll,mcp__CloakBrowser__cloak_press_key,mcp__CloakBrowser__cloak_screenshot" },
@@ -111,7 +111,7 @@
       "dailyTokenQuota": 500000
     },
     "crawler.extract": {
-      "_doc": "Crawler post/profile extraction from FB Group/Telegram/Upwork/Fiverr/LinkedIn/Diễn đàn VN via CloakBrowser MCP. 5-30s + browser interaction per keyword-channel pair. High-volume — 4 features × 5 batches × N channels × M keywords. Default Haiku 4.5 primary + Sonnet 4.6 fallback (2026-07-07): gateway-runner tự retry với deep tier khi Haiku fail JSON parse (Haiku thường prose preamble). Force pure Haiku via caller fallbackTier=null; force Sonnet always via AI_GATEWAY_MODEL_CRAWLER_EXTRACT=claude-sonnet-4-6.",
+      "_doc": "Crawler post/profile extraction from FB Group/Telegram/Upwork/Fiverr/LinkedIn/Diễn đàn VN via CloakBrowser MCP. 5-30s + browser interaction per keyword-channel pair. High-volume — 4 features × 5 batches × N channels × M keywords. Default Haiku 5.5 primary + Sonnet 5.5 fallback (2026-07-07, bumped to 5.5 generation): gateway-runner tự retry với deep tier khi Haiku fail JSON parse (Haiku thường prose preamble). Force pure Haiku via caller fallbackTier=null; force Sonnet always via AI_GATEWAY_MODEL_CRAWLER_EXTRACT=claude-sonnet-5-5.",
       "tiers": {
         "fast":     { "provider": "anthropic-cli", "modelKey": "haiku_api",  "timeoutMs": 300000, "allowedTools": "mcp__CloakBrowser__cloak_launch,mcp__CloakBrowser__cloak_new_page,mcp__CloakBrowser__cloak_navigate,mcp__CloakBrowser__cloak_snapshot,mcp__CloakBrowser__cloak_click,mcp__CloakBrowser__cloak_type,mcp__CloakBrowser__cloak_scroll,mcp__CloakBrowser__cloak_read_page,mcp__CloakBrowser__cloak_wait,mcp__CloakBrowser__cloak_press_key,mcp__CloakBrowser__cloak_evaluate,mcp__CloakBrowser__cloak_close" },
         "balanced": { "provider": "anthropic-cli", "modelKey": "haiku_api",  "timeoutMs": 300000, "allowedTools": "mcp__CloakBrowser__cloak_launch,mcp__CloakBrowser__cloak_new_page,mcp__CloakBrowser__cloak_navigate,mcp__CloakBrowser__cloak_snapshot,mcp__CloakBrowser__cloak_click,mcp__CloakBrowser__cloak_type,mcp__CloakBrowser__cloak_scroll,mcp__CloakBrowser__cloak_read_page,mcp__CloakBrowser__cloak_wait,mcp__CloakBrowser__cloak_press_key,mcp__CloakBrowser__cloak_evaluate,mcp__CloakBrowser__cloak_close" },

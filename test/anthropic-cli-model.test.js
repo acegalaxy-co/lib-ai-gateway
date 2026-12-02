@@ -21,6 +21,12 @@ test("_toCliModel: full Anthropic IDs → tier alias", () => {
   assert.equal(_toCliModel("claude-opus-4-8"), "opus");
 });
 
+test("_toCliModel: 5.5 generation IDs → tier alias", () => {
+  assert.equal(_toCliModel("claude-haiku-5-5"), "haiku");
+  assert.equal(_toCliModel("claude-sonnet-5-5"), "sonnet");
+  assert.equal(_toCliModel("claude-opus-5-5"), "opus");
+});
+
 test("_toCliModel: already-alias passes through", () => {
   assert.equal(_toCliModel("sonnet"), "sonnet");
   assert.equal(_toCliModel("haiku"), "haiku");

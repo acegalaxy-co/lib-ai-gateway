@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.1.1]
+
+- `authz/policies.json`: tier `deep` of skills `*` and `invoice-enrich.extract-parties` now binds `claude-opus-5-5` (was `claude-opus-4-7`). Runtime change for callers of those tiers.
+- Docs/examples use the 5.5 model ids; test proves `claude-{haiku,sonnet,opus}-5-5` map to the CLI aliases.
+
 ## [2.1.0]
 
 Generalized **route + lane** resolution in `lib/proxy-override/`. Every vendor

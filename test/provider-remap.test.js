@@ -45,7 +45,7 @@ function _mockFetch(handler) {
 }
 
 // '*' fallback policy (authz/policies.json) binds deep → legacy inline
-// provider "anthropic-api" / model "claude-opus-4-7" (no modelKey) — a stable
+// provider "anthropic-api" / model "claude-opus-5-5" (no modelKey) — a stable
 // anthropic-api resolution target unaffected by registry fixture edits.
 const ANTHROPIC_API_SKILL = "unknown.skill";
 const ANTHROPIC_API_TIER = "deep";
@@ -173,7 +173,7 @@ test("unset remap env: provider/model unchanged from policy binding", async () =
     const { gw } = _load();
     const r = await gw.dispatchCall({ skill: ANTHROPIC_API_SKILL, tier: ANTHROPIC_API_TIER, prompt: "x" });
     assert.equal(r.provider, "anthropic-api");
-    assert.equal(r.model, "claude-opus-4-7");
+    assert.equal(r.model, "claude-opus-5-5");
     assert.equal(r.remappedFrom, undefined, "no remap applied -> field absent");
   } finally {
     restoreProd();
