@@ -296,7 +296,8 @@ if ! echo "$cmd" | grep -Eq 'BATS_SERIAL_OK=1'; then
       echo "$(ts) BLOCK serial-bats → ${cmd:0:120}" >> "$LOG" 2>/dev/null || true
       cat >&2 << 'EOF'
 🚦 serial-test-gate: bats nhiều file KHÔNG có -j = tuần tự, phí core.
-   Chạy: bats -j "$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)" test/*.bats
+   Chạy: scripts/test.sh (nếu repo có — giới hạn suite toàn máy) hoặc
+         nice -n 10 bats -j "$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)" test/*.bats
    Thiếu GNU parallel (brew install parallel) hoặc false-positive → BATS_SERIAL_OK=1 <lệnh>
 EOF
       exit 2
