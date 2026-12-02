@@ -8,6 +8,7 @@ interface CheckResult {
     timeoutMs?: number;
     allowedTools?: string;
     lane?: string;
+    effort?: string;
     maxOutputTokens?: number;
     dailyTokenQuota?: number;
 }

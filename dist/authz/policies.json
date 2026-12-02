@@ -17,15 +17,15 @@
         "balanced": { "provider": "anthropic-cli", "modelKey": "sonnet_api", "timeoutMs": 90000 },
         "deep":     { "modelKey": "deepseek_api", "timeoutMs": 90000 }
       },
-      "maxOutputTokens": 2048,
+      "maxOutputTokens": 4096,
       "dailyTokenQuota": 500000
     },
     "invoice-enrich.extract-parties": {
       "tiers": {
         "balanced": { "provider": "anthropic-cli", "modelKey": "sonnet_api", "timeoutMs": 120000 },
-        "deep":     { "provider": "anthropic-api", "model": "claude-opus-5-5" }
+        "deep":     { "provider": "anthropic-api", "model": "claude-opus-5-5", "effort": "low" }
       },
-      "maxOutputTokens": 2048,
+      "maxOutputTokens": 4096,
       "dailyTokenQuota": 500000
     },
     "kane.ai-news-brief": {
@@ -43,7 +43,7 @@
         "balanced": { "provider": "anthropic-cli", "modelKey": "sonnet_api", "timeoutMs": 180000, "allowedTools": "Read" },
         "deep":     { "modelKey": "deepseek_api", "timeoutMs": 120000 }
       },
-      "maxOutputTokens": 2048,
+      "maxOutputTokens": 4096,
       "dailyTokenQuota": 500000
     },
     "invoice-enrich.scan": {
@@ -52,7 +52,7 @@
         "balanced": { "provider": "anthropic-cli", "modelKey": "sonnet_api", "timeoutMs": 90000 },
         "deep":     { "modelKey": "deepseek_api", "timeoutMs": 90000 }
       },
-      "maxOutputTokens": 2048,
+      "maxOutputTokens": 4096,
       "dailyTokenQuota": 500000
     },
     "legacy.claude-cli": {

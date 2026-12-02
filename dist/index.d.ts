@@ -15,6 +15,7 @@ interface ModelOverride {
     baseUrl?: string;
     apiKeyEnv?: string;
     lane?: string;
+    effort?: string;
 }
 interface AICallRequest {
     skill: string;
@@ -49,6 +50,7 @@ interface AICallResponse {
     latencyMs: number;
     needsToolExecution?: boolean;
     response?: Record<string, unknown> | null;
+    stopReason?: string | null;
     remappedFrom?: string;
 }
 declare function dispatchCall(req: AICallRequest): Promise<AICallResponse>;

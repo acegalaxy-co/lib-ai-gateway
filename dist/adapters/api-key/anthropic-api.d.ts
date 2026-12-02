@@ -20,6 +20,7 @@ interface AdapterCompleteRequest {
     schema?: Record<string, unknown> | null;
     apiKeyEnv?: string;
     baseUrl?: string;
+    effort?: "low" | "medium" | "high" | "xhigh" | "max";
 }
 interface AdapterCompleteResponse {
     text: string | null;
@@ -30,6 +31,7 @@ interface AdapterCompleteResponse {
     cacheCreationIn?: number;
     needsToolExecution?: boolean;
     response?: Record<string, unknown> | null;
+    stopReason?: string | null;
 }
 declare class AnthropicAPIAdapter extends IAIAdapter {
     get provider(): string;

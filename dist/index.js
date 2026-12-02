@@ -163,6 +163,9 @@ async function dispatchCall(req) {
                 authzResult.apiKeyEnv = req.modelOverride.apiKeyEnv;
             if (req.modelOverride.lane)
                 authzResult.lane = req.modelOverride.lane;
+            // Override's effort replaces the binding's (even when undefined) so a
+            // binding written for another provider cannot leak its effort.
+            authzResult.effort = req.modelOverride.effort;
         }
         else {
             // Env-based model override (Anthropic providers only — swapping across
@@ -284,6 +287,7 @@ async function dispatchCall(req) {
                 schema: req.schema || null,
                 baseUrl: authzResult.baseUrl,
                 apiKeyEnv: authzResult.apiKeyEnv,
+                effort: authzResult.effort,
                 // Proxy-override resolution (v2.1.0) — CLI adapters use `childEnv`
                 // to pin their own model aliases to the resolved lane.
                 route: authzResult.route,
@@ -350,6 +354,7 @@ async function dispatchCall(req) {
         resp.schemaJson = adapterResp.schemaJson;
         resp.tokensIn = adapterResp.tokensIn || 0;
         resp.tokensOut = adapterResp.tokensOut || 0;
+        resp.stopReason = adapterResp.stopReason;
         // Chat-mode passthrough.
         if (adapterResp.needsToolExecution !== undefined) {
             resp.needsToolExecution = adapterResp.needsToolExecution;

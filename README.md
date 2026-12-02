@@ -100,6 +100,8 @@ Priority (high → low):
 3. `AI_GATEWAY_MODEL_DEFAULT` env var — all Anthropic skills fallback
 4. Policy tier binding in `authz/policies.json`
 
+`effort` (`low|medium|high|xhigh|max`, anthropic-api only → `output_config.effort`) can be set on a tier binding or `modelOverride`; `modelOverride.effort` replaces the binding's (unset = none). `dispatchCall` results carry `stopReason` (e.g. `max_tokens`, `refusal`) when the adapter provides it.
+
 Skill name → env var: uppercase, `.` and `-` → `_`. Example `crawler.extract` → `AI_GATEWAY_MODEL_CRAWLER_EXTRACT`.
 
 Env override applies ONLY to Anthropic providers (`anthropic-api`, `anthropic-cli`). Skills bound `openai-compat` (DeepSeek/Gemini) are untouched — cross-provider swap needs `baseUrl` + `apiKeyEnv` which env vars can't carry.

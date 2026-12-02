@@ -49,6 +49,8 @@ interface ModelOverride {
   // ("api" | "subscription" | any lane declared in config/proxy.json).
   // Ignored on the direct route, or when the family has no such lane.
   lane?: string;
+  // Output effort for anthropic-api. REPLACES the tier binding's effort.
+  effort?: string;
 }
 
 interface AICallRequest {
@@ -102,6 +104,8 @@ interface AICallResponse {
   // Chat-mode tool-use extras (null otherwise):
   needsToolExecution?: boolean;
   response?: Record<string, unknown> | null;
+  // Adapter's stop reason (e.g. "max_tokens" = truncated, "refusal"); undefined if adapter gives none.
+  stopReason?: string | null;
   // Set when AI_GATEWAY_REMAP_<PROVIDER> redirected this call — holds the
   // ORIGINAL provider (pre-remap). See _applyProviderRemap().
   remappedFrom?: string;
@@ -276,6 +280,9 @@ async function dispatchCall(req: AICallRequest): Promise<AICallResponse> {
       if (req.modelOverride.baseUrl) authzResult.baseUrl = req.modelOverride.baseUrl;
       if (req.modelOverride.apiKeyEnv) authzResult.apiKeyEnv = req.modelOverride.apiKeyEnv;
       if (req.modelOverride.lane) authzResult.lane = req.modelOverride.lane;
+      // Override's effort replaces the binding's (even when undefined) so a
+      // binding written for another provider cannot leak its effort.
+      authzResult.effort = req.modelOverride.effort;
     } else {
       // Env-based model override (Anthropic providers only — swapping across
       // providers requires baseUrl/apiKeyEnv which env vars can't reliably
@@ -404,6 +411,7 @@ async function dispatchCall(req: AICallRequest): Promise<AICallResponse> {
         schema: req.schema || null,
         baseUrl: authzResult.baseUrl,
         apiKeyEnv: authzResult.apiKeyEnv,
+        effort: authzResult.effort,
         // Proxy-override resolution (v2.1.0) — CLI adapters use `childEnv`
         // to pin their own model aliases to the resolved lane.
         route: authzResult.route,
@@ -471,6 +479,7 @@ async function dispatchCall(req: AICallRequest): Promise<AICallResponse> {
     resp.schemaJson = adapterResp.schemaJson;
     resp.tokensIn = adapterResp.tokensIn || 0;
     resp.tokensOut = adapterResp.tokensOut || 0;
+    resp.stopReason = (adapterResp as any).stopReason;
     // Chat-mode passthrough.
     if (adapterResp.needsToolExecution !== undefined) {
       resp.needsToolExecution = adapterResp.needsToolExecution;

@@ -245,6 +245,7 @@ async function check(skill, tier) {
         timeoutMs: binding.timeoutMs,
         allowedTools: binding.allowedTools,
         lane: binding.lane,
+        effort: binding.effort,
         maxOutputTokens: skillPolicy.maxOutputTokens || 4096,
         dailyTokenQuota: skillPolicy.dailyTokenQuota || 200000,
     };

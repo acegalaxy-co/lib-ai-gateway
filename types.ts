@@ -29,6 +29,7 @@ export interface AICallResponse {
   tokensIn: number;
   tokensOut: number;
   latencyMs: number;
+  stopReason?: string | null;
 }
 
 export interface OutcomeRecord {

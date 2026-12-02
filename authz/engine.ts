@@ -35,6 +35,8 @@ interface TierBinding {
   // ("api" | "subscription" | any lane declared in config/proxy.json).
   // Resolved by lib/proxy-override; ignored on the direct route.
   lane?: string;
+  // Output effort for anthropic-api ("low"|"medium"|"high"|"xhigh"|"max").
+  effort?: string;
 }
 
 interface SkillPolicy {
@@ -70,6 +72,7 @@ interface CheckResult {
   timeoutMs?: number;
   allowedTools?: string;
   lane?: string;
+  effort?: string;
   maxOutputTokens?: number;
   dailyTokenQuota?: number;
 }
@@ -307,6 +310,7 @@ async function check(skill: string, tier: string): Promise<CheckResult> {
     timeoutMs: binding.timeoutMs,
     allowedTools: binding.allowedTools,
     lane: binding.lane,
+    effort: binding.effort,
     maxOutputTokens: skillPolicy.maxOutputTokens || 4096,
     dailyTokenQuota: skillPolicy.dailyTokenQuota || 200000,
   };

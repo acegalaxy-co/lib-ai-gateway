@@ -8,6 +8,7 @@
 // callsite this adapter replaces.
 const { IAIAdapter } = require("../adapter-interface");
 const REQUEST_TIMEOUT_MS = 60_000;
+const _EFFORT_VALUES = ["low", "medium", "high", "xhigh", "max"];
 const _clients = new Map();
 function _getClient(apiKeyEnv, baseUrl) {
     const keyPart = typeof apiKeyEnv === "string" && apiKeyEnv.trim() ? apiKeyEnv.trim() : "__default__";
@@ -70,6 +71,9 @@ class AnthropicAPIAdapter extends IAIAdapter {
         }
         if (req.tools && req.tools.length > 0)
             baseBody.tools = req.tools;
+        if (typeof req.effort === "string" && _EFFORT_VALUES.includes(req.effort)) {
+            baseBody.output_config = { effort: req.effort };
+        }
         // Non-streaming path (both prompt-mode and chat-mode without onDelta).
         if (!req.onDelta) {
             const resp = await client.messages.create(baseBody, {
@@ -135,6 +139,7 @@ class AnthropicAPIAdapter extends IAIAdapter {
                 tokensOut: usage.output_tokens,
                 needsToolExecution: true,
                 response: { content, stop_reason: "tool_use" },
+                stopReason,
             };
         }
         const text = content.filter((b) => b.type === "text").map((b) => b.text).join("\n");
@@ -145,6 +150,7 @@ class AnthropicAPIAdapter extends IAIAdapter {
             tokensOut: usage.output_tokens,
             needsToolExecution: false,
             response: null,
+            stopReason,
         };
     }
     estimateTokens(prompt) {
@@ -168,6 +174,7 @@ function _shapeNonStreaming(resp, req) {
             cacheCreationIn,
             needsToolExecution: true,
             response: { content: resp.content, stop_reason: "tool_use" },
+            stopReason: resp.stop_reason,
         };
     }
     let text = null;
@@ -184,7 +191,7 @@ function _shapeNonStreaming(resp, req) {
             schemaJson = null;
         }
     }
-    return { text, schemaJson, tokensIn, tokensOut, cachedTokensIn, cacheCreationIn, needsToolExecution: false, response: null };
+    return { text, schemaJson, tokensIn, tokensOut, cachedTokensIn, cacheCreationIn, needsToolExecution: false, response: null, stopReason: resp.stop_reason ?? null };
 }
 module.exports = { AnthropicAPIAdapter };
 //# sourceMappingURL=anthropic-api.js.map

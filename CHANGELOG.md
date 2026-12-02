@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [2.1.2]
+
+- `package.json`: declare `@anthropic-ai/sdk` (`^1.16.0`) as a dependency; git-installed consumers previously hit MODULE_NOT_FOUND in the `anthropic-api` adapter.
+- `anthropic-api` adapter: optional `effort` (`low|medium|high|xhigh|max`) is sent as `output_config.effort` (streaming and non-streaming). Unset/invalid → no `output_config` key.
+- `anthropic-api` adapter: returns `stopReason` (API `stop_reason`) so callers can detect `max_tokens` truncation and `refusal`. `text` is unchanged.
+- `authz`: `TierBinding.effort` / `CheckResult.effort`; `modelOverride.effort` replaces the binding's effort (even when undefined). `dispatchCall` passes `effort` to the adapter and returns `stopReason` on the result (`AICallResponse.stopReason`).
+- `authz/policies.json`: `invoice-enrich.{summarize,extract-parties,classify,scan}` `maxOutputTokens` 2048 → 4096; `extract-parties` tier `deep` gets `effort: "low"`.
+
 ## [2.1.1]
 
 - `authz/policies.json`: tier `deep` of skills `*` and `invoice-enrich.extract-parties` now binds `claude-opus-5-5` (was `claude-opus-4-7`). Runtime change for callers of those tiers.

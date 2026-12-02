@@ -37,6 +37,8 @@ interface AdapterCompleteRequest {
   // Endpoint override (resolved by authz/engine.ts from ANTHROPIC_BASE_URL_NEXUS,
   // 2026-07-10). Empty/unset → SDK default (direct api.anthropic.com).
   baseUrl?: string;
+  // Output effort (output_config.effort). Unset/invalid → no output_config sent.
+  effort?: "low" | "medium" | "high" | "xhigh" | "max";
 }
 
 interface AdapterCompleteResponse {
@@ -48,7 +50,11 @@ interface AdapterCompleteResponse {
   cacheCreationIn?: number;
   needsToolExecution?: boolean;
   response?: Record<string, unknown> | null;
+  // API stop_reason ("end_turn" | "max_tokens" | "refusal" | "tool_use" | ...).
+  stopReason?: string | null;
 }
+
+const _EFFORT_VALUES = ["low", "medium", "high", "xhigh", "max"];
 
 const _clients = new Map<string, any>();
 
@@ -114,6 +120,9 @@ class AnthropicAPIAdapter extends IAIAdapter {
       }
     }
     if (req.tools && req.tools.length > 0) baseBody.tools = req.tools;
+    if (typeof req.effort === "string" && _EFFORT_VALUES.includes(req.effort)) {
+      baseBody.output_config = { effort: req.effort };
+    }
 
     // Non-streaming path (both prompt-mode and chat-mode without onDelta).
     if (!req.onDelta) {
@@ -169,6 +178,7 @@ class AnthropicAPIAdapter extends IAIAdapter {
         tokensOut: usage.output_tokens,
         needsToolExecution: true,
         response: { content, stop_reason: "tool_use" },
+        stopReason,
       };
     }
     const text = content.filter((b) => b.type === "text").map((b) => b.text).join("\n");
@@ -179,6 +189,7 @@ class AnthropicAPIAdapter extends IAIAdapter {
       tokensOut: usage.output_tokens,
       needsToolExecution: false,
       response: null,
+      stopReason,
     };
   }
 
@@ -205,6 +216,7 @@ function _shapeNonStreaming(resp: any, req: AdapterCompleteRequest): AdapterComp
       cacheCreationIn,
       needsToolExecution: true,
       response: { content: resp.content, stop_reason: "tool_use" },
+      stopReason: resp.stop_reason,
     };
   }
 
@@ -219,7 +231,7 @@ function _shapeNonStreaming(resp: any, req: AdapterCompleteRequest): AdapterComp
     try { schemaJson = JSON.parse(text); } catch (_e) { schemaJson = null; }
   }
 
-  return { text, schemaJson, tokensIn, tokensOut, cachedTokensIn, cacheCreationIn, needsToolExecution: false, response: null };
+  return { text, schemaJson, tokensIn, tokensOut, cachedTokensIn, cacheCreationIn, needsToolExecution: false, response: null, stopReason: resp.stop_reason ?? null };
 }
 
 export = { AnthropicAPIAdapter };
