@@ -3,6 +3,8 @@
 # stop-verdict-record.sh + subagent-stop-ledger.sh — parse payload once:
 #   (a) append 1 dòng ledger (kèm verdict) vào .claude/state/orchestrator-ledger.md + rotate 200 dòng
 #   (b) nếu text có VERDICT: APPROVE|REVISE → ghi .claude/state/last-verdict
+#       SECURITY-VERDICT: PASS|BLOCK → .claude/state/last-security-verdict
+#       QA-VERDICT: PASS|FAIL        → .claude/state/last-qa-verdict
 #   (c) append metrics JSONL vào ~/.cache/claude-code-lib-ai-gateway/orchestration.jsonl
 # Advisory-only, luôn exit 0.
 set -euo pipefail
@@ -34,12 +36,33 @@ if [ -n "$text" ]; then
   v=$(echo "$text" | grep -oE 'VERDICT:[[:space:]]*(APPROVE|REVISE)' | tail -1 | grep -oE 'APPROVE|REVISE' || true)
   [ -n "$v" ] && verdict="$v"
 fi
+# SECURITY-VERDICT / QA-VERDICT: chỉ nhận dòng đứng riêng (line-anchored) —
+# câu trích contract "SECURITY-VERDICT: PASS|BLOCK" KHÔNG khớp. Dòng cuối thắng.
+# SHA (7–40 hex) tuỳ chọn trên cùng dòng sau verdict: "PASS a1b2c3d" / "PASS sha=a1b2c3d".
+# parse_line_verdict <label> <alt> → in "<VERDICT> <sha|->" hoặc rỗng.
+parse_line_verdict() {
+  local label="$1" alt="$2" line v rest sha
+  line=$(printf '%s\n' "$text" | tr -d '\r' | grep -E "^[[:space:]]*${label}:[[:space:]]*(${alt})([[:space:]].*)?\$" | tail -1 || true)
+  [ -n "$line" ] || return 0
+  v=$(printf '%s' "$line" | sed -E "s/^[[:space:]]*${label}:[[:space:]]*(${alt}).*/\\1/")
+  rest=$(printf '%s' "$line" | sed -E "s/^[[:space:]]*${label}:[[:space:]]*(${alt})//")
+  sha=$(printf '%s' "$rest" | LC_ALL=C tr -c '0-9A-Za-z' '\n' | grep -E '^[0-9a-fA-F]{7,40}$' | head -1 | tr 'A-F' 'a-f' || true)
+  printf '%s %s' "$v" "${sha:--}"
+}
+sec_verdict="-"; sec_sha="-"
+qa_verdict="-";  qa_sha="-"
+if [ -n "$text" ]; then
+  r=$(parse_line_verdict 'SECURITY-VERDICT' 'PASS|BLOCK')
+  if [ -n "$r" ]; then sec_verdict="${r%% *}"; sec_sha="${r#* }"; fi
+  r=$(parse_line_verdict 'QA-VERDICT' 'PASS|FAIL')
+  if [ -n "$r" ]; then qa_verdict="${r%% *}"; qa_sha="${r#* }"; fi
+fi
 
 # ── (a) ledger append + rotate ──────────────────────────────────────────────
 # Skip entirely when payload had no agent_id — avoids junk "agent_id=?" lines.
 ledger="$state_dir/orchestrator-ledger.md"
 if [ "$agent_id" != "?" ]; then
-  echo "- [$ts] subagent done: agent_id=$agent_id type=$subagent_type session=$session_id verdict=$verdict" >>"$ledger"
+  echo "- [$ts] subagent done: agent_id=$agent_id type=$subagent_type session=$session_id verdict=$verdict sec=$sec_verdict qa=$qa_verdict" >>"$ledger"
 
   if [ -f "$ledger" ]; then
     line_count=$(wc -l <"$ledger" | tr -d ' ')
@@ -53,6 +76,12 @@ fi
 # ── (b) verdict record ──────────────────────────────────────────────────────
 if [ "$verdict" != "-" ]; then
   echo "$verdict $ts" > "$state_dir/last-verdict"
+fi
+if [ "$sec_verdict" != "-" ]; then
+  echo "$sec_verdict $ts $sec_sha" > "$state_dir/last-security-verdict"
+fi
+if [ "$qa_verdict" != "-" ]; then
+  echo "$qa_verdict $ts $qa_sha" > "$state_dir/last-qa-verdict"
 fi
 
 # ── (c) metrics JSONL — skip khi không có agent_id ──────────────────────────

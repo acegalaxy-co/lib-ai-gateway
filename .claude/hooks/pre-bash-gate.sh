@@ -305,15 +305,109 @@ EOF
   done < <(echo "$cmd" | grep -oE '(^|[;&|(])[[:space:]]*((env|time|nice|nohup)[[:space:]]+)?([A-Z_][A-Z_0-9]*=[^[:space:]]*[[:space:]]+)*bats[[:space:]][^;&|]*')
 fi
 
+# ── 1.9) review-state guard (everyone) ──────────────────────────────────────
+# .claude/state/last-{,security-,qa-}verdict chỉ do hook SubagentStop ghi. Lệnh
+# Bash nhắc tới file đó kèm thao tác ghi/xoá → chặn. Đọc (cat/grep) vẫn cho.
+# Bỏ redirect vô hại (2>&1, 2>/dev/null) trước khi dò ">".
+if echo "$cmd" | grep -Eq 'last-(security-|qa-)?verdict'; then
+  rs_cmd=$(printf '%s' "$cmd" | sed -E 's/[0-9]*>&[0-9-]+//g; s/[0-9&]*>>?[[:space:]]*\/dev\/null//g')
+  if printf '%s' "$rs_cmd" | grep -Eq '>|(^|[^A-Za-z0-9_-])(tee|touch|cp|mv|rm|install|ln|truncate|dd)([[:space:]]|$)|(^|[^A-Za-z0-9_-])sed[[:space:]]+([^|;&]*[[:space:]])?-[A-Za-z]*i'; then
+    echo "$(ts) BLOCK review-state write agent=${agent_id:-main} → ${cmd:0:120}" >> "$LOG" 2>/dev/null || true
+    echo "❌ chặn: file kết luận review chỉ do hook SubagentStop ghi — không tự ghi/xoá" >&2
+    exit 2
+  fi
+fi
+
 # ── 2) merge-verdict gate (everyone) ────────────────────────────────────────
 if echo "$cmd" | grep -Eq '\bgit\b.*\bmerge\b' && echo "$cmd" | grep -Eq '(feat|fix|chore|refactor|hotfix)/|\.claude/worktrees/'; then
   project_dir="${CLAUDE_PROJECT_DIR:-$(dirname "$0")/../..}"
+  # fresh_has <file> <word>: file tồn tại, mtime < 240 phút, field đầu == <word>.
+  fresh_has() {
+    [ -f "$1" ] && find "$1" -mmin -240 2>/dev/null | grep -q . \
+      && [ "$(awk 'NR==1{print $1}' "$1" 2>/dev/null)" = "$2" ]
+  }
   verdict_file="$project_dir/.claude/state/last-verdict"
-  if [ -f "$verdict_file" ] && find "$verdict_file" -mmin -240 2>/dev/null | grep -q . && grep -q 'REVISE' "$verdict_file"; then
-    cat >&2 << 'EOF'
-❌ merge chặn: code-reviewer verdict REVISE — chạy lại review tới APPROVE hoặc xoá .claude/state/last-verdict
-EOF
+  if fresh_has "$verdict_file" 'REVISE'; then
+    echo "❌ merge chặn: code-reviewer verdict REVISE — chạy lại review tới APPROVE" >&2
     exit 2
+  fi
+  sec_file="$project_dir/.claude/state/last-security-verdict"
+  qa_file="$project_dir/.claude/state/last-qa-verdict"
+  # 2a) security review BLOCK
+  if fresh_has "$sec_file" 'BLOCK'; then
+    echo "$(ts) BLOCK merge security-verdict=BLOCK agent=${agent_id:-main} → ${cmd:0:120}" >> "$LOG" 2>/dev/null || true
+    echo "❌ merge chặn: security review BLOCK — sửa theo findings rồi review lại tới SECURITY-VERDICT: PASS" >&2
+    exit 2
+  fi
+  # 2b) QA FAIL
+  if fresh_has "$qa_file" 'FAIL'; then
+    echo "$(ts) BLOCK merge qa-verdict=FAIL agent=${agent_id:-main} → ${cmd:0:120}" >> "$LOG" 2>/dev/null || true
+    echo "❌ merge chặn: QA-VERDICT FAIL — sửa rồi chạy QA lại tới PASS" >&2
+    exit 2
+  fi
+  # 2c) nhánh chạm file nhạy cảm → bắt buộc security review PASS (<240 phút)
+  # kèm SHA đầu nhánh đã review (field 3 của last-security-verdict).
+  # Off-switch user-only: HARNESS_SECURITY_GATE=0 (chỉ tắt 2c). Ref không resolve
+  # được (dạng worktree path…) / mktemp lỗi → fail-open có log FAILOPEN.
+  if [ "${HARNESS_SECURITY_GATE:-1}" != "0" ]; then
+    sec_ref=$(echo "$cmd" | grep -oE "(feat|fix|chore|refactor|hotfix)/[^[:space:];&|'\"]+" | head -1 || true)
+    sec_dir=$(echo "$payload" | jq -r '.cwd // empty' 2>/dev/null || true)
+    [ -n "$sec_dir" ] || sec_dir="$project_dir"
+    sec_tip=""
+    if [ -n "$sec_ref" ] && [ -d "$sec_dir" ]; then
+      sec_tip=$(git -C "$sec_dir" rev-parse --verify -q "$sec_ref^{commit}" 2>/dev/null || true)
+    fi
+    if [ -n "$sec_ref" ] && [ -z "$sec_tip" ]; then
+      echo "$(ts) FAILOPEN unresolved-ref=$sec_ref agent=${agent_id:-main} → ${cmd:0:120}" >> "$LOG" 2>/dev/null || true
+    fi
+    if [ -n "$sec_tip" ]; then
+      sec_re_tmp=$(mktemp 2>/dev/null) || sec_re_tmp=""
+      if [ -z "$sec_re_tmp" ] || [ ! -f "$sec_re_tmp" ]; then
+        echo "$(ts) FAILOPEN mktemp ref=$sec_ref agent=${agent_id:-main} → ${cmd:0:120}" >> "$LOG" 2>/dev/null || true
+      else
+        sec_paths_file="$project_dir/.claude/security-paths.txt"
+        if [ -f "$sec_paths_file" ]; then
+          grep -vE '^[[:space:]]*(#|$)' "$sec_paths_file" > "$sec_re_tmp" 2>/dev/null || true
+        else
+          cat > "$sec_re_tmp" << 'EOF'
+(^|/)[^/]*(auth|login|session|rbac|permission|acl|oauth|jwt|crypto|secret|token|password|credential)[^/]*$
+(^|/)(auth|authn|authz|rbac|oauth|security|crypto|secrets?|credentials?)/
+(^|/)(package\.json|package-lock\.json|yarn\.lock|pnpm-lock\.yaml|requirements[^/]*\.txt|go\.mod|go\.sum|cargo\.toml|cargo\.lock|pom\.xml|build\.gradle[^/]*|gemfile|gemfile\.lock)$
+(^|/)(dockerfile[^/]*|docker-compose[^/]*\.ya?ml|nginx[^/]*\.conf|\.gitlab-ci\.yml)$
+(^|/)\.github/workflows/
+(^|/)\.claude/(hooks/|settings[^/]*\.json$)
+EOF
+        fi
+        sec_hits=""
+        sec_rc=0
+        if [ -s "$sec_re_tmp" ]; then
+          sec_diff=$(git -C "$sec_dir" diff --name-only "HEAD...$sec_ref" 2>/dev/null || true)
+          sec_all=$(printf '%s\n' "$sec_diff" | grep -iE -f "$sec_re_tmp" 2>/dev/null) || sec_rc=$?
+          sec_hits=$(printf '%s\n' "$sec_all" | sed '/^$/d' | head -5 | tr '\n' ' ' | sed 's/ $//')
+        fi
+        rm -f "$sec_re_tmp" 2>/dev/null || true
+        if [ "$sec_rc" -ge 2 ]; then
+          echo "$(ts) BLOCK merge security-paths-bad-regex agent=${agent_id:-main} → ${cmd:0:120}" >> "$LOG" 2>/dev/null || true
+          echo "❌ merge chặn: security-paths.txt có regex lỗi ($sec_paths_file) — sửa regex (ERE) rồi merge lại" >&2
+          exit 2
+        fi
+        if [ -n "$sec_hits" ]; then
+          sec_ok=0
+          if fresh_has "$sec_file" 'PASS'; then
+            sec_sha=$(awk 'NR==1{print tolower($3)}' "$sec_file" 2>/dev/null || true)
+            sec_tip_l=$(printf '%s' "$sec_tip" | tr 'A-F' 'a-f')
+            if printf '%s' "$sec_sha" | grep -Eq '^[0-9a-f]{7,40}$'; then
+              case "$sec_tip_l" in "$sec_sha"*) sec_ok=1 ;; esac
+            fi
+          fi
+          if [ "$sec_ok" != 1 ]; then
+            echo "$(ts) BLOCK merge sensitive-paths-no-security-pass ref=$sec_ref tip=${sec_tip:0:12} ($sec_hits) agent=${agent_id:-main} → ${cmd:0:120}" >> "$LOG" 2>/dev/null || true
+            echo "❌ merge chặn: nhánh $sec_ref chạm file nhạy cảm ($sec_hits) nhưng chưa có security review PASS. Cho agent khác người viết code (secret-scanner hoặc code-reviewer, scope security) review diff và kết thúc bằng dòng 'SECURITY-VERDICT: PASS|BLOCK'. Xem rule security-review-gate. kết luận PASS phải kèm SHA đầu nhánh đã review: 'SECURITY-VERDICT: PASS <sha>' (đầu nhánh hiện tại: ${sec_tip:0:12})." >&2
+            exit 2
+          fi
+        fi
+      fi
+    fi
   fi
 fi
 

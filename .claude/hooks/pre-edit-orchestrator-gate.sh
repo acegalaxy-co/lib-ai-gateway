@@ -124,6 +124,14 @@ agent_type=$(echo "$payload" | jq -r '.agent_type // empty')
 
 ts() { date '+%Y-%m-%dT%H:%M:%S'; }
 
+# -1) Review-state guard (mọi agent, kể cả subagent): kết luận review
+#     .claude/state/last-{,security-,qa-}verdict chỉ do hook SubagentStop ghi.
+if printf '%s' "$file_path" | grep -Eq '(^|/)\.claude/state/last-(security-|qa-)?verdict$'; then
+  echo "$(ts) BLOCK review-state edit agent=${agent_id:-main} → $file_path" >> "$LOG" 2>/dev/null || true
+  echo "❌ chặn: file kết luận review chỉ do hook SubagentStop ghi — không tự ghi/xoá" >&2
+  exit 2
+fi
+
 # 0) Risk-path denylist — chặn dù đang chạy trong subagent (persona không đủ
 #    reasoning cho domain nhạy cảm vẫn bị chặn, kể cả có agent_id hợp lệ).
 case "$agent_type" in
