@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/pre-edit-orchestrator-gate.sh"
+            "command": "h=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/harness/hooks/pre-edit-orchestrator-gate.sh\"; [ -f \"$h\" ] && exec bash \"$h\"; echo \"harness: thiếu $h — chạy harness/install-global.sh\" >&2; exit 2"
           },
           {
             "type": "command",
@@ -14,7 +14,7 @@
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/pre-edit-service-alert-gate.sh"
+            "command": "h=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/harness/hooks/pre-edit-service-alert-gate.sh\"; [ -f \"$h\" ] && exec bash \"$h\"; echo \"harness: thiếu $h — chạy harness/install-global.sh\" >&2; exit 2"
           }
         ]
       },
@@ -23,11 +23,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/pre-bash-gate.sh"
+            "command": "h=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/harness/hooks/pre-bash-gate.sh\"; [ -f \"$h\" ] && exec bash \"$h\"; echo \"harness: thiếu $h — chạy harness/install-global.sh\" >&2; exit 2",
+            "onFailure": "block"
           },
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/pre-commit-deploy-doc.sh"
+            "command": "h=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/harness/hooks/pre-commit-deploy-doc.sh\"; [ -f \"$h\" ] && exec bash \"$h\"; echo \"harness: thiếu $h — chạy harness/install-global.sh\" >&2; exit 2"
           }
         ]
       },
@@ -36,7 +37,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/pre-task-dispatch-gate.sh"
+            "command": "h=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/harness/hooks/pre-task-dispatch-gate.sh\"; [ -f \"$h\" ] && exec bash \"$h\"; echo \"harness: thiếu $h — chạy harness/install-global.sh\" >&2; exit 2"
           }
         ]
       },
@@ -45,7 +46,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/pre-read-inject-dir-doc.sh"
+            "command": "h=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/harness/hooks/pre-read-inject-dir-doc.sh\"; [ -f \"$h\" ] && exec bash \"$h\"; echo \"harness: thiếu $h — chạy harness/install-global.sh\" >&2; exit 2"
           }
         ]
       }
@@ -56,7 +57,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/post-edit-advisor.sh"
+            "command": "h=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/harness/hooks/post-edit-advisor.sh\"; [ -f \"$h\" ] && exec bash \"$h\"; echo \"harness: thiếu $h — chạy harness/install-global.sh\" >&2; [ \"${HARNESS_MACHINE_HOOKS:-}\" = optional ] && exit 0; exit 1"
           }
         ]
       },
@@ -65,7 +66,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/post-bash-stuck-detector.sh"
+            "command": "h=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/harness/hooks/post-bash-stuck-detector.sh\"; [ -f \"$h\" ] && exec bash \"$h\"; echo \"harness: thiếu $h — chạy harness/install-global.sh\" >&2; [ \"${HARNESS_MACHINE_HOOKS:-}\" = optional ] && exit 0; exit 1"
           }
         ]
       }
@@ -75,7 +76,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.sh"
+            "command": "h=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/harness/hooks/session-start.sh\"; [ -f \"$h\" ] && exec bash \"$h\"; echo \"harness: thiếu $h — chạy harness/install-global.sh\" >&2; [ \"${HARNESS_MACHINE_HOOKS:-}\" = optional ] && exit 0; exit 1"
           }
         ]
       }
@@ -85,7 +86,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/subagent-stop-record.sh"
+            "command": "h=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/harness/hooks/subagent-stop-record.sh\"; [ -f \"$h\" ] && exec bash \"$h\"; echo \"harness: thiếu $h — chạy harness/install-global.sh\" >&2; [ \"${HARNESS_MACHINE_HOOKS:-}\" = optional ] && exit 0; exit 1"
           }
         ]
       }

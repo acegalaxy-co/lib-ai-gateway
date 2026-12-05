@@ -18,6 +18,8 @@
 
 Profile **thin**: rule chung (common/ace) nạp từ tầng máy `~/.claude/rules/harness/` (cập nhật bằng `harness/install-global.sh`), không nằm trong repo này.
 
+Hook chung của harness (gate/advisor) chạy từ tầng máy `~/.claude/harness/hooks/` (cài bằng `harness/install-global.sh`); `.claude/settings.json` gọi bằng lệnh fail-loud (thiếu file → chặn). Hook riêng của repo vẫn đặt ở `.claude/hooks/`.
+
 Project follows **Anthropic Claude Code "Harness Engineer"** pattern. Mọi feature mới
 BẮT BUỘC route qua 1 trong **5 surfaces** dưới đây. KHÔNG add ad-hoc scripts ngoài surface.
 
