@@ -113,7 +113,7 @@
       {
         "event": "PreCompact",
         "matcher": "auto",
-        "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/pre-compact-guard.sh"
+        "command": "h=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/harness/hooks/pre-compact-guard.sh\"; [ -f \"$h\" ] && exec bash \"$h\"; echo \"harness: thiếu $h — chạy harness/install-global.sh\" >&2; [ \"${HARNESS_MACHINE_HOOKS:-}\" = optional ] && exit 0; exit 1"
       },
       {
         "event": "PreToolUse",
@@ -128,7 +128,7 @@
       {
         "event": "PreToolUse",
         "matcher": "Edit|Write|MultiEdit|NotebookEdit",
-        "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/pre-edit-content-scan.sh"
+        "command": "h=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/harness/hooks/pre-edit-content-scan.sh\"; [ -f \"$h\" ] && exec bash \"$h\"; echo \"harness: thiếu $h — chạy harness/install-global.sh\" >&2; exit 2"
       },
       {
         "event": "PreToolUse",
