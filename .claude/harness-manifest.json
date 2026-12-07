@@ -112,8 +112,18 @@
       },
       {
         "event": "PreCompact",
+        "matcher": "",
+        "command": "h=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/harness/hooks/pre-compact-memory-note.sh\"; [ -f \"$h\" ] && exec bash \"$h\"; echo \"harness: thiếu $h — chạy harness/install-global.sh\" >&2; [ \"${HARNESS_MACHINE_HOOKS:-}\" = optional ] && exit 0; exit 1"
+      },
+      {
+        "event": "PreCompact",
         "matcher": "auto",
         "command": "h=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/harness/hooks/pre-compact-guard.sh\"; [ -f \"$h\" ] && exec bash \"$h\"; echo \"harness: thiếu $h — chạy harness/install-global.sh\" >&2; [ \"${HARNESS_MACHINE_HOOKS:-}\" = optional ] && exit 0; exit 1"
+      },
+      {
+        "event": "PreToolUse",
+        "matcher": "Bash",
+        "command": "h=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/harness/hooks/pre-bash-destructive-gate.sh\"; [ -f \"$h\" ] && exec bash \"$h\"; echo \"harness: thiếu $h — chạy harness/install-global.sh\" >&2; exit 2"
       },
       {
         "event": "PreToolUse",
@@ -154,6 +164,11 @@
         "event": "SessionStart",
         "matcher": "",
         "command": "h=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/harness/hooks/session-start.sh\"; [ -f \"$h\" ] && exec bash \"$h\"; echo \"harness: thiếu $h — chạy harness/install-global.sh\" >&2; [ \"${HARNESS_MACHINE_HOOKS:-}\" = optional ] && exit 0; exit 1"
+      },
+      {
+        "event": "Stop",
+        "matcher": "",
+        "command": "h=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/harness/hooks/stop-evidence-gate.sh\"; [ -f \"$h\" ] && exec bash \"$h\"; echo \"harness: thiếu $h — chạy harness/install-global.sh\" >&2; [ \"${HARNESS_MACHINE_HOOKS:-}\" = optional ] && exit 0; exit 1"
       },
       {
         "event": "SubagentStop",
