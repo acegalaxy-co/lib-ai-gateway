@@ -157,7 +157,7 @@
       },
       {
         "event": "PreToolUse",
-        "matcher": "Task",
+        "matcher": "Task|Agent",
         "command": "h=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/harness/hooks/pre-task-dispatch-gate.sh\"; [ -f \"$h\" ] && exec bash \"$h\"; echo \"harness: thiếu $h — chạy harness/install-global.sh\" >&2; exit 2"
       },
       {
