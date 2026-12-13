@@ -130,7 +130,6 @@
     "HARNESS_DELEGATE": "1",
     "HARNESS_RISK_DIRS": ""
   },
-  "autoCompactWindow": 300000,
   "permissions": {
     "deny": [
       "Read(./.env)",
