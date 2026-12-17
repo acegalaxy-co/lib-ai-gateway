@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Delegate edit task to Gemini CLI inside an isolated worktree.
+# Delegate edit task to Gemini via agy inside an isolated worktree.
 # Usage: run-gemini.sh <feat-slug> "<task prompt>" [context-file...]
 # Output: prints worktree path + diff summary; never auto-commits.
 set -euo pipefail
@@ -19,7 +19,7 @@ scan_task_for_secrets "$TASK" || exit 1
 
 load_env_chain
 harden_cli_env
-# Gemini CLI uses OAuth by default; GEMINI_API_KEY optional override.
+# agy uses its existing authenticated session.
 
 WT="$(ensure_worktree delegate-gemini "$FEAT")"
 delegate_log gemini "worktree: $WT"
@@ -31,7 +31,39 @@ trap 'delegate_log gemini "exit trap — cleaning empty worktree if clean"; clea
 # picked a fixed default (baked in at harness-install time from the source
 # repo's .env); override per-call: GEMINI_MODEL=<id>.
 GEMINI_MODEL="${GEMINI_MODEL:-gemini-3.1-pro-preview}"
-delegate_log gemini "model: $GEMINI_MODEL"
+
+# agy is primary; the TOS-locked 9router Antigravity lane is opt-in/fallback only.
+DELEGATE_ROUTE="${DELEGATE_GEMINI_ROUTE:-agy}"
+case "$DELEGATE_ROUTE" in
+  agy)
+    if ! command -v agy >/dev/null 2>&1; then
+      delegate_route gemini
+      if [[ "$DELEGATE_ROUTE" != "9router" ]]; then
+        delegate_log gemini "FAIL: agy not found and 9router is not configured"
+        exit 2
+      fi
+      delegate_log gemini "WARN: agy not found — falling back to 9router"
+    fi
+    ;;
+  9router)
+    delegate_route gemini
+    if [[ "$DELEGATE_ROUTE" != "9router" ]]; then
+      delegate_log gemini "FAIL: requested 9router route is not configured"
+      exit 2
+    fi
+    ;;
+  *) delegate_log gemini "FAIL: DELEGATE_GEMINI_ROUTE must be agy or 9router"; exit 2 ;;
+esac
+GEMINI_9R_MODEL="${PROXY_GEMINI_MODEL:-ag/gemini-4-neon-medium}"
+if [[ "$DELEGATE_ROUTE" == "9router" ]]; then
+  if ! command -v claude >/dev/null 2>&1; then
+    delegate_log gemini "FAIL: claude CLI not found for 9router route"
+    exit 2
+  fi
+  delegate_log gemini "endpoint: 9router (model=$GEMINI_9R_MODEL)"
+else
+  delegate_log gemini "endpoint: agy (model=$GEMINI_MODEL)"
+fi
 
 # P0 deny-list: never pump secret-bearing files into prompts.
 is_secret_path() {
@@ -68,29 +100,59 @@ FULL_PROMPT="$TASK"
 
 cd "$WT"
 
-# Single account, no rotation (2026-07-22): rotation across 6 accounts made a
-# quota/error on the first one burn through 5 more full CLI cold-starts
-# (~15-60s each) before failing or succeeding. Calls `gemini` CLI directly —
-# uses whatever OAuth cred is already active in ~/.gemini/oauth_creds.json.
-
-# Agentic edit mode: gemini reads+edits files in cwd (the worktree).
-# --approval-mode auto_edit auto-approves edit tools only (not arbitrary shell) —
-# safer than --yolo. P0: pass prompt via -p argv is required for agentic mode
-# (stdin -p - is single-shot text-only, no tool use); worktree isolation is the
-# containment boundary instead of avoiding argv (prompt has no secrets — see deny-list above).
-# --allowed-mcp-server-names none-such-server: delegate task never needs user's
-# personal MCP servers (notion/gdrive/etc) — skipping their handshake cuts ~10s
-# off every call (measured 2026-07-22). Override: GEMINI_MCP_SERVERS=<names...>.
-# P0: enforce wall-clock timeout so a hung/looping CLI never blocks the
-# orchestrator indefinitely. Override: DELEGATE_TIMEOUT_SECS=<seconds>.
+# Session-only file permissions confine agy to this worktree; shell/MCP stay denied.
+if [[ "$DELEGATE_ROUTE" == "agy" ]]; then
+  FULL_PROMPT+=$'\nUse file tools only inside the worktree. Never run shell commands: a denied tool aborts the run.'
+  if command -v jq >/dev/null 2>&1; then
+    AGY_SETTINGS="$(jq -cn --arg wt "${WT%/}/" '{permissions:{allow:[("read_file("+$wt+")"),("write_file("+$wt+")")]}}')"
+  else
+    # Worktree paths contain no quotes; escape backslashes for valid JSON.
+    _AGY_WT="${WT%/}/"
+    _AGY_WT="${_AGY_WT//\\/\\\\}"
+    printf -v AGY_SETTINGS '{"permissions":{"allow":["read_file(%s)","write_file(%s)"]}}' "$_AGY_WT" "$_AGY_WT"
+  fi
+fi
+# Enforce a wall-clock timeout as well as agy's headless print timeout.
 DELEGATE_TIMEOUT_SECS="${DELEGATE_TIMEOUT_SECS:-600}"
 _HEAD_BEFORE="$(git -C "$WT" rev-parse HEAD 2>/dev/null || echo "")"
 _START_EPOCH="$(date +%s)"
 set +e
-run_logged gemini "$FEAT" with_timeout "$DELEGATE_TIMEOUT_SECS" gemini \
-  -p "$FULL_PROMPT" --approval-mode auto_edit -m "$GEMINI_MODEL" \
-  --allowed-mcp-server-names "${GEMINI_MCP_SERVERS:-none-such-server}"
-_GEMINI_STATUS=$?
+if [[ "$DELEGATE_ROUTE" == "9router" ]]; then
+  # Subshell keeps the 9router env off the wrapper's own env. Token travels via
+  # env only — never argv, never the log. File tools only (no shell):
+  # --tools limits the toolset, --allowedTools pre-approves it, and
+  # --permission-mode dontAsk denies anything else without prompting.
+  # --restricted = file tools confined to the worktree (cwd), user/project/local
+  # settings files ignored (a prompt-injected run cannot plant hooks), and writes
+  # to settings/git files are not auto-approved. Empty MCP config + --strict-mcp-config.
+  _LOG_PTR="$(mktemp)"
+  (
+    unset $(compgen -e | grep -E '^(ANTHROPIC_|CLAUDE)' || true)
+    export ANTHROPIC_AUTH_TOKEN="$PROXY_9ROUTER_TOKEN"
+    unset PROXY_9ROUTER_TOKEN AI_9ROUTER_API_KEY AI_9ROUTER_TOKEN
+    _B="${PROXY_9ROUTER_BASE_URL%/}"; _B="${_B%/v1}"; _B="${_B%/}"
+    export ANTHROPIC_BASE_URL="$_B"
+    export ANTHROPIC_MODEL="$GEMINI_9R_MODEL" ANTHROPIC_DEFAULT_HAIKU_MODEL="$GEMINI_9R_MODEL" \
+           ANTHROPIC_DEFAULT_SONNET_MODEL="$GEMINI_9R_MODEL" ANTHROPIC_DEFAULT_OPUS_MODEL="$GEMINI_9R_MODEL"
+    export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
+    run_logged gemini "$FEAT" with_timeout "$DELEGATE_TIMEOUT_SECS" claude \
+      -p "$FULL_PROMPT" --model "$GEMINI_9R_MODEL" --no-session-persistence \
+      --restricted --strict-mcp-config --mcp-config '{"mcpServers":{}}' \
+      --tools "Read,Grep,Glob,Edit,Write" --allowedTools "Read,Grep,Glob,Edit,Write" \
+      --permission-mode dontAsk
+    _rs=$?
+    printf '%s' "${DELEGATE_RUN_LOG:-}" > "$_LOG_PTR"
+    exit "$_rs"
+  )
+  _GEMINI_STATUS=$?
+  DELEGATE_RUN_LOG="$(cat "$_LOG_PTR" 2>/dev/null || true)"
+  rm -f "$_LOG_PTR"
+else
+  run_logged gemini "$FEAT" with_timeout "$DELEGATE_TIMEOUT_SECS" agy \
+    -p "$FULL_PROMPT" --model "$GEMINI_MODEL" --mode accept-edits \
+    --print-timeout "${DELEGATE_TIMEOUT_SECS}s" --settings "$AGY_SETTINGS"
+  _GEMINI_STATUS=$?
+fi
 set -e
 
 delegate_log gemini "diff summary:"
@@ -108,4 +170,15 @@ if [[ "$_GEMINI_STATUS" -eq 124 ]]; then
 elif [[ "$_GEMINI_STATUS" -ne 0 ]]; then
   delegate_log gemini "FAIL: gemini exited $_GEMINI_STATUS"
   exit "$_GEMINI_STATUS"
+fi
+
+if [[ "$DELEGATE_ROUTE" == "agy" ]]; then
+  if grep -q '^jetski: no output produced' "$DELEGATE_RUN_LOG"; then
+    _AGY_PERMISSION="$(sed -n '/^jetski: no output produced/{s/.*required the "\([^"]*\)" permission.*/\1/p;q;}' "$DELEGATE_RUN_LOG")"
+    delegate_log gemini "FAIL: agy denied a tool (${_AGY_PERMISSION:-unknown})"
+    exit 3
+  elif ! grep -vE '^\[delegate:(gemini|timeout) ' "$DELEGATE_RUN_LOG" | grep '[^[:space:]]' >/dev/null; then
+    delegate_log gemini "FAIL: agy produced empty output"
+    exit 3
+  fi
 fi

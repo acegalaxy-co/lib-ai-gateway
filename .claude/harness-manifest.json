@@ -8,7 +8,7 @@
     },
     {
       "path": ".claude/skills/deploy-production/SKILL.md",
-      "sha256": "1ce3a416ef956a626562850948c4ef27c41bc8dd62ae0c95960fa6b3f38b0a4e"
+      "sha256": "150e7bc10ca9a11f6297d9a670eeec734503decde4fadbdc3e3c999aa28d0ff4"
     },
     {
       "path": ".claude/skills/deploy-production/cleanup.md",
@@ -20,7 +20,7 @@
     },
     {
       "path": ".claude/skills/deploy-production/rsync.md",
-      "sha256": "31778f6bc8b1aaacc2088498abaed5052dc362617a675d9c52b67e4921cf3f54"
+      "sha256": "7ccbe7aefa2aec0c30b54f7ca1bacd4e7520f137e4a3b4f2735e93bb568906d2"
     },
     {
       "path": ".claude/statusline-orchestration.sh",
@@ -32,11 +32,11 @@
     },
     {
       "path": "scripts/delegate/_common.sh",
-      "sha256": "b9033cf70d9bfd72b5df450744260be1d62a0d1240e1d848effa6ee567047e47"
+      "sha256": "890020efc2137efe0436a766c198d330dbb3619b61f154cc14c0c1d22a0de13b"
     },
     {
       "path": "scripts/delegate/doctor.sh",
-      "sha256": "82b14e5eaed01b6b32b3d9b8e615a7c67f345fbb54363991e6acc627acf476da"
+      "sha256": "cc8e4718d0c6549fbf25d5877a8185ff79364954f3fc4c5d9fa822af07874bae"
     },
     {
       "path": "scripts/delegate/lib/sitecustomize.py",
@@ -44,15 +44,15 @@
     },
     {
       "path": "scripts/delegate/run-aider-deepseek.sh",
-      "sha256": "7f1ac2e7ed572c5771754c4b636d69718ebb1a85c1e6eb909e6b453e9c8d47d4"
+      "sha256": "c85447ec31a978f9072dc4b2c6f3ac0a0606468fbaf001fc0e0cd0d307909f2e"
     },
     {
       "path": "scripts/delegate/run-codex.sh",
-      "sha256": "6d5248c384e829d289b5cf181293830599cb514d3d594765d09d20c8423c6f1c"
+      "sha256": "4f4bd5aadeaf612feaf531fac36a1c576434e445c5e86b04cb94c88872c8cdb7"
     },
     {
       "path": "scripts/delegate/run-gemini.sh",
-      "sha256": "526a25e5ea37c72a8df67433f6d3160e15558e13726892bdc53c22f13354444f"
+      "sha256": "14f4bd498f4e3f996a7954a9fef809e6da1679010152d84f4897db6f00afe1b3"
     }
   ],
   "preservePaths": [

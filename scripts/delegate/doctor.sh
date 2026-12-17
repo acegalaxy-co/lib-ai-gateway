@@ -26,9 +26,13 @@ check() {
 }
 
 echo "CLI:"
-for bin in git jq aider codex gemini; do
+for bin in git jq aider codex agy; do
   if command -v "$bin" >/dev/null 2>&1; then
-    check 1 "$bin"
+    if [[ "$bin" == "agy" ]]; then
+      check 1 "agy ($(agy --version 2>/dev/null))"
+    else
+      check 1 "$bin"
+    fi
   else
     check 0 "$bin"
   fi

@@ -72,7 +72,7 @@ tool-call TRƯỚC confirm. Tuần tự bắt buộc: 0 → (1 ‖ 2) → 3 (ch�
      - Process đang `stopped` mà target file không liệt kê → KHÔNG start.
      - `pm2 startOrRestart` trên app **cron** (`cron_restart`) chạy app NGAY lập tức, không đợi lịch — chỉ dùng khi user chủ đích; ngược lại ưu tiên `restart`.
      - Mọi lệnh có PATH prefix như bước 2.
-   - `compose`: `docker compose up -d --build <service>` chỉ cho service có tên; KHÔNG `down`, `down -v`, `docker volume rm`.
+   - `compose`: `docker compose up -d --build <service>` chỉ cho service có tên; host là mm2 → image build ở local rồi `docker load`, dùng `--no-build` (rule `ace-deploy-safe` mục 1); KHÔNG `down`, `down -v`, `docker volume rm`.
    - **Chạy đúng một nơi:** app có singleton (crawler, poller, bot token...) KHÔNG được chạy đồng thời ở 2 nơi. Cutover từ local/host cũ sang host này →
      dừng nơi cũ TRƯỚC khi start nơi mới; xác nhận nơi cũ đã stop. Rollback cũng phải kết thúc với đúng một nơi chạy.
 

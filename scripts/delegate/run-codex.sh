@@ -30,7 +30,8 @@ harden_cli_env
 # implementation and generic CLI default, cx/gpt-6.1-terra = mechanical edits.
 # Reasoning default high. Token qua env_key ref, KHÔNG qua argv.
 CODEX_PROVIDER_ARGS=()
-if [[ -n "${PROXY_9ROUTER_TOKEN:-}" && -n "${PROXY_9ROUTER_BASE_URL:-}" ]]; then
+delegate_route codex   # 9router unless env missing or DELEGATE_DIRECT=1 (then WARN)
+if [[ "$DELEGATE_ROUTE" == "9router" ]]; then
   export PROXY_CODEX_9R_KEY="$PROXY_9ROUTER_TOKEN"   # env_key ref — token never in argv
   # Generic CLI default = Luna/Sonnet-tier. Override qua PROXY_CODEX_MODEL / CODEX_REASONING_EFFORT.
   CODEX_MODEL="${PROXY_CODEX_MODEL:-cx/gpt-6-luna}"

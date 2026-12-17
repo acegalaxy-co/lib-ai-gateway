@@ -26,7 +26,8 @@ harden_cli_env
 # deepseek-api adapter. PROXY_9ROUTER_TOKEN + PROXY_9ROUTER_BASE_URL set trong
 # .env → dùng 9router (LiteLLM openai-compat driver, model prefix ds/). Nếu 2
 # var trống → fallback DeepSeek API gốc (api.deepseek.com) giữ backward-compat.
-if [[ -n "${PROXY_9ROUTER_TOKEN:-}" && -n "${PROXY_9ROUTER_BASE_URL:-}" ]]; then
+delegate_route deepseek   # 9router unless env missing or DELEGATE_DIRECT=1 (then WARN)
+if [[ "$DELEGATE_ROUTE" == "9router" ]]; then
   # 9router path: LiteLLM openai/ prefix + ds/ model prefix (9router routes ds/* → DeepSeek upstream).
   export OPENAI_API_BASE="$PROXY_9ROUTER_BASE_URL"
   export OPENAI_API_KEY="$PROXY_9ROUTER_TOKEN"

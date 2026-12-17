@@ -41,7 +41,9 @@ load_env_chain() {
   # ai-proxy/.env.pro var names (AI_9ROUTER_BASE_URL/AI_9ROUTER_API_KEY) → PROXY_9ROUTER_* generic
   # names delegate wrappers expect. Only set if not already set by host env.
   : "${PROXY_9ROUTER_BASE_URL:=${AI_9ROUTER_BASE_URL:-}}"
-  : "${PROXY_9ROUTER_TOKEN:=${AI_9ROUTER_API_KEY:-}}"
+  # Token precedence: PROXY_9ROUTER_TOKEN (host env) > AI_9ROUTER_API_KEY > AI_9ROUTER_TOKEN
+  # (the latter is the name used by the shared credential file).
+  : "${PROXY_9ROUTER_TOKEN:=${AI_9ROUTER_API_KEY:-${AI_9ROUTER_TOKEN:-}}}"
   export PROXY_9ROUTER_BASE_URL PROXY_9ROUTER_TOKEN
 
   # Project-prefix → generic alias (Aider/Codex/Gemini CLIs expect generic names).
@@ -61,6 +63,32 @@ load_env_chain() {
     unset GEMINI_API_KEY GOOGLE_API_KEY
   fi
   export DEEPSEEK_API_KEY OPENAI_API_KEY ANTHROPIC_API_KEY
+}
+
+# Decide the endpoint route ONCE for a wrapper: 9router when both
+# PROXY_9ROUTER_TOKEN and PROXY_9ROUTER_BASE_URL are non-empty and
+# DELEGATE_DIRECT != 1; otherwise direct. Sets DELEGATE_ROUTE (9router|direct)
+# and DELEGATE_ROUTE_REASON. Direct is a LOUD fallback: logs one WARN line
+# (var NAMES only, never values). Call after load_env_chain, in the main shell
+# (not inside $(...)) so the log line is not swallowed.
+# Usage: delegate_route <agent-id>
+delegate_route() {
+  local agent="$1" missing=""
+  [[ -n "${PROXY_9ROUTER_TOKEN:-}" ]] || missing="PROXY_9ROUTER_TOKEN"
+  [[ -n "${PROXY_9ROUTER_BASE_URL:-}" ]] || missing="${missing:+$missing, }PROXY_9ROUTER_BASE_URL"
+  DELEGATE_ROUTE="9router"
+  DELEGATE_ROUTE_REASON=""
+  if [[ "${DELEGATE_DIRECT:-0}" == "1" ]]; then
+    DELEGATE_ROUTE="direct"
+    DELEGATE_ROUTE_REASON="DELEGATE_DIRECT=1"
+  elif [[ -n "$missing" ]]; then
+    DELEGATE_ROUTE="direct"
+    DELEGATE_ROUTE_REASON="missing: $missing"
+  fi
+  if [[ "$DELEGATE_ROUTE" == "direct" ]]; then
+    delegate_log "$agent" "WARN endpoint: DIRECT (not via 9router) — $DELEGATE_ROUTE_REASON"
+  fi
+  return 0
 }
 
 # Ensure agent worktree per rules/system/12-parallel-subagent.md.

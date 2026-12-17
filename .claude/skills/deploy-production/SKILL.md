@@ -121,6 +121,7 @@ không tự suy diễn từ CI xanh cũ.
    GIT_PUSH_GATE_OK=1 git push origin main
    ssh <deploy-ssh-host> 'cd <remote-repo-path> && if [ -f bootstrap.sh ]; then bash bootstrap.sh; else git pull origin main && docker compose up -d --build <service-name>; fi'
    ```
+   **Host đích là mm2 (mm2-kane):** KHÔNG build trên host — build ở máy local (`docker build --platform linux/arm64`, Node cùng major với mm2), chuyển artifact/image lên (`rsync`, `docker save | ssh docker load`), host chỉ `docker compose up -d --no-build`. Chỉ khi build local lỗi và đã kiểm root cause mới build trên host với `taskpolicy -b nice -n 19` (rule `ace-deploy-safe` mục 1).
    Không set `GIT_PUSH_GATE_OK=1` trước khi cả hai gate pass; không push lại branch đã gate/push. Nếu
    `bootstrap.sh` tồn tại thì chỉ chạy script đó; `bootstrap.sh` tồn tại nhưng fail → deploy fail, STOP — không
    fallback sang path khác. Chỉ khi file không tồn tại mới chạy `git pull` +
